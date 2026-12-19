@@ -275,6 +275,12 @@ reardelt:{n:'Обратные разведения в тренажёре',c:'pul
  how:['Грудь к спинке, руки почти прямые.','Разводи руки назад до линии плеч.','Возвращай плавно.'],cue:['Плечи опущены'],err:['Работа трапециями']},
 curl:{n:'Подъём гантелей на бицепс',c:'pull',m:'Бицепс',eq:'Гантели',st:1,per:2,k:.1,need:'d',
  how:['Локти прижаты к корпусу.','Поднимай, разворачивая ладонь вверх.','Опускай 2–3 секунды.'],cue:['Локти неподвижны'],err:['Раскачка корпусом']},
+leonPro:{n:'Пронация с резинкой',c:'pull',m:'Пронаторы предплечья',eq:'Лёгкая резинка',side:true,lo:12,hi:15,rest:60,
+ how:['Обопрись предплечьем о стол, локоть согнут под прямым углом.','Удерживай резинку так, чтобы она тянула ладонь вверх.','Из положения рукопожатия плавно поверни ладонь вниз и медленно вернись. Повтори второй рукой.'],cue:['Кисть прямая, плечо неподвижно','Оставь 3 повтора в запасе'],err:['Рывки','Давление вбок','Продолжение через боль в локте']},
+leonWrist:{n:'Сгибание кисти с гантелью',c:'pull',m:'Сгибатели запястья',eq:'Лёгкая гантель',side:true,st:0.5,lo:12,hi:20,rest:60,
+ how:['Сядь, положи предплечье на бедро ладонью вверх, кисть за краем.','Начни с минимального веса. Плавно согни кисть и опусти до комфортного положения.','Повтори второй рукой.'],cue:['Предплечье лежит неподвижно'],err:['Рывки','Чрезмерное растяжение запястья']},
+leonTri:{n:'Разгибание рук из-за головы на блоке',c:'push',m:'Трицепс',eq:'Нижний блок, канат',bad:'s',st:1,lo:10,hi:15,rest:75,
+ how:['Встань спиной к блоку, возьми канат и подними локти.','Начни с лёгкого веса. Разогни руки над головой.','Медленно согни локти до комфортного растяжения.'],cue:['Держи корпус устойчиво'],err:['Прогиб в пояснице','Боль в плечах или локтях']},
 hammer:{n:'Молотки',c:'pull',m:'Брахиалис, предплечья',eq:'Гантели',st:1,per:2,k:.11,need:'d',
  how:['Нейтральный хват, локти прижаты.','Поднимай поочерёдно или вместе.'],cue:['Медленное опускание'],err:['Раскачка']},
 pullover:{n:'Пуловер с гантелью лёжа',c:'pull',m:'Широчайшие',eq:'Гантель',st:2,need:'dk',lo:12,hi:15,u:'reps',rest:60,
@@ -324,6 +330,7 @@ walk:{n:'Прогулка',c:'mob',m:'Восстановление',eq:'—',lo:
 
 /* слоты: кандидаты по порядку предпочтения; [id, минУровень, максУровень] */
 const SLOT={
+leonPro:['leonPro'],leonWrist:['leonWrist'],leonTri:['leonTri','pushdown'],
 squat:{gym:[['backsquat',1],'legpress','goblet'],home:['goblet','bwsquat']},
 squat2:{gym:['legpress','goblet'],home:['goblet','bwsquat']},
 hinge:{gym:[['rdl',1],'dbrdl','hyper'],home:['dbrdl','sumodl','slbridge']},
@@ -351,7 +358,16 @@ coreB:['plank'],
 coreC:{gym:['sideplank','pallof'],home:['sideplank']}
 };
 /* [слот, подходы, тип (c — базовое, a — вспомогательное, i — изолирующее, k — кор), минУровень] */
+// Local opt-in. Never rewrite a profile or the day's log to select a template.
+const LEON_KEY='forma-project-leon-v1';
+let leonEnabled=false;
+try{leonEnabled=localStorage.getItem(LEON_KEY)==='1'}catch(e){}
+const leonEligible=p=>p.p==='gym'&&p.d===3&&p.g==='gain';
+const leonLocked=()=>{const log=S.days[dkey()];return !!(log&&(log.f||Object.keys(log.ex||{}).length))};
 const TPL={
+leonA:{t:'Leon A',s:'Верх груди · спина · молотки · пронация',ic:'A',items:[['hpush2',4,'a'],['vpull',3,'c'],['squat',3,'c'],['delts',3,'i'],['leonTri',3,'i'],['bi2',3,'i'],['leonPro',2,'i'],['coreB',2,'k']]},
+leonB:{t:'Leon B',s:'Задняя цепь · спина · задние дельты',ic:'B',items:[['hinge',3,'c'],['hpull3',3,'a'],['vpull',3,'a'],['rear',3,'i'],['delts',2,'i'],['bi',3,'i'],['tri',3,'i'],['coreA',3,'k']]},
+leonC:{t:'Leon C',s:'Грудь · плечи · руки · кисти',ic:'C',items:[['hpush',3,'c'],['hpull',3,'a'],['squat2',3,'a'],['chest',3,'i'],['delts',3,'i'],['bi',3,'i'],['leonTri',3,'i'],['leonWrist',2,'i'],['coreC',2,'k']]},
 fullA:{t:'Всё тело A',s:'Присед · жим · тяга к поясу',ic:'A',items:[['squat',3,'c'],['hpush',4,'c'],['hpull',4,'a'],['delts',3,'i'],['tri',3,'i'],['bi2',3,'i'],['coreB',3,'k']]},
 fullB:{t:'Всё тело B',s:'Задняя цепь · спина · плечи',ic:'B',items:[['hinge',3,'c'],['vpull',4,'c'],['vpush',3,'a'],['hpull3',3,'a'],['rear',3,'i'],['bi',3,'i'],['tri2',3,'i'],['coreA',3,'k']]},
 fullC:{t:'Всё тело C',s:'Ноги · верх груди · ягодицы',ic:'C',items:[['hpush2',4,'a'],['hpull2',3,'a'],['squat2',2,'a'],['glute',3,'a'],['chest',3,'i'],['delts',3,'i'],['bi2',3,'i'],['coreC',2,'k']]},
@@ -463,19 +479,20 @@ function mkItem(id,n,kind,p){const e=EX[id];const R=RANGE[p.g][kind]||[e.lo,e.hi
 function warmup(p){const w=[p.p==='gym'?'cardio5':'joint','deadbug','bridge'];
  if(p.l.includes('p'))w.push('hipflex','wallslide');if(p.l.includes('n'))w.push('chintuck');return w}
 function plan(){const p=S.meta.profile;if(!p)return null;if(planCache)return planCache;
- const warm=warmup(p);const names=SPLIT[p.d];
+ const warm=warmup(p);const leon=leonEnabled&&leonEligible(p);
+ const names=leon?['leonA','leonB','leonC']:SPLIT[p.d];
  const workouts=names.map((nm,wi)=>{const T=TPL[nm];const used=new Set(warm);const items=[];
   for(const [slot,n0,kind,minLv=0] of T.items){if(p.e<minLv)continue;
    const c=cands(slot,p).filter(id=>!used.has(id));if(!c.length)continue;
-   const sw=S.meta.swaps[wi+':'+slot];const id=sw&&c.includes(sw)?sw:c[0];used.add(id);
+   const swapKey=(leon?'leon:':'')+wi+':'+slot;const sw=S.meta.swaps[swapKey];const id=sw&&c.includes(sw)?sw:c[0];used.add(id);
    let n=n0;if(p.e===0)n=Math.max(2,n-1);if(kind==='c'&&(p.e===2||p.g==='str'))n++;
-   items.push(Object.assign(mkItem(id,n,kind,p),{slot,kind,alts:c.filter(x=>x!==id)}))}
+   items.push(Object.assign(mkItem(id,n,kind,p),{slot,swapKey,kind,alts:c.filter(x=>x!==id)}))}
   if(p.g==='lose')items.push(Object.assign(mkItem('cardio',1,'k',p),{kind:'k',alts:[]}));
   const wItems=warm.map(id=>Object.assign(mkItem(id,1,'k',p),{kind:'w',alts:[]}));
   const sec=items.reduce((a,it)=>a+it.n*(it.rest+(EX[it.id].u==='min'?it.lo*60:45)*(EX[it.id].side?2:1)),0);
   return {wi,t:T.t,s:T.s,ic:T.ic,min:Math.round((sec/60+10)/5)*5,blocks:[{name:'Разминка',items:wItems},{name:'Основная часть',items}]}});
  const dows=(S.meta.dows&&S.meta.dows.length===p.d?S.meta.dows:DEF_DOWS[p.d]).slice().sort((a,b)=>((a+6)%7)-((b+6)%7));
- planCache={p,workouts,dows,name:SPLITN[p.d],rec:{wi:'r',t:'Восстановление',s:'Прогулка и мобильность',ic:'↺',min:25,blocks:[{name:'Лёгкий день',items:RECOVERY.map(([id,n])=>Object.assign(mkItem(id,n,'k',p),{kind:'w',alts:[]}))}]}};
+ planCache={p,workouts,dows,leon,name:leon?'Project Leon · 3 дня':SPLITN[p.d],rec:{wi:'r',t:'Восстановление',s:'Прогулка и мобильность',ic:'↺',min:25,blocks:[{name:'Лёгкий день',items:RECOVERY.map(([id,n])=>Object.assign(mkItem(id,n,'k',p),{kind:'w',alts:[]}))}]}};
  return planCache}
 function workout(sel){const P=plan();return sel==='r'?P.rec:P.workouts[sel]||P.workouts[0]}
 function wItems(sel){return workout(sel).blocks.flatMap(b=>b.items)}
@@ -716,6 +733,12 @@ function viewPlan(d){
  const P=plan(),p=P.p,w=d.ws[d.ws.length-1].kg,n=nutri(p,w),nx=nextIdx(d);
  let o=`<div class="card"><h2>Твой план</h2><h3>${esc(P.name)}</h3><div class="small mute" style="margin-bottom:10px">${esc(GOALS[p.g])} · ${esc(PLACES[p.p])} · ${esc(EXPS[p.e])}</div>
  <div class="det" style="margin:0"><ul style="margin:0">${whyList(p).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><button class="link" style="margin-top:8px" data-a="settings">Изменить анкету →</button></div>`;
+ o+=`<div class="card"><h2>Project Leon</h2>
+ <div class="small">Три занятия в зале на массу. Акцент на грудь, плечи, руки и ширину спины. В A — лёгкая пронация, в C — сгибание кисти.</div>
+ <div class="small mute" style="margin:10px 0">Первые две недели оставляй 2–3 повтора в запасе. Для кистей начинай с лёгкого сопротивления, без рывков и боли.</div>
+ ${!leonEligible(p)?'<div class="small">Доступно для набора массы в зале 3 раза в неделю.</div>':leonLocked()?'<div class="small">Сегодня уже есть запись тренировки. Сменить план можно завтра до первого подхода.</div>':
+ `<button class="btn acc wide" data-a="leon">${P.leon?'Вернуть обычный план':'Включить Project Leon'}</button>
+ <div class="small mute" style="margin-top:8px">Выбор сохраняется на этом устройстве. История и рабочие веса общие, замены упражнений у каждого плана свои.</div>`}</div>`;
  o+=`<div class="card"><h2>Неделя</h2><div class="sched">${DOW_ORDER.map(w=>{const tr=P.dows.includes(w);return `<div class="${tr?'tr':''}"><b>${DOWS[w]}</b><span>${tr?'Тренировка':'<span class="mute">Отдых, прогулка</span>'}</span></div>`}).join('')}</div>
  <div class="small mute" style="margin-top:10px">Тренировки идут по кругу: ${P.workouts.map(w=>esc(w.t)).join(' → ')}. Пропустил день — просто продолжай со следующей. Дни недели меняются в настройках.</div></div>`;
  P.workouts.forEach(W=>{o+=`<div class="card"><div class="row" style="margin-bottom:10px"><div class="badge">${esc(W.ic)}</div><div style="flex:1"><h3>${esc(W.t)}</h3><div class="small mute">${esc(W.s)} · ~${W.min} мин</div></div>${W.wi===nx?'<span class="tag">СЛЕДУЮЩАЯ</span>':''}</div>
@@ -804,6 +827,11 @@ document.addEventListener('click',e=>{
  const a=b.dataset.a,id=b.dataset.k,k=dkey();
  if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(err){}}
  if(a==='tab'){go(b.dataset.t);return}
+ if(a==='leon'){
+  if(!leonEligible(S.meta.profile)||leonLocked()){render();return}
+  try{localStorage.setItem(LEON_KEY,leonEnabled?'0':'1')}catch(err){toast('Не удалось сохранить выбор плана');return}
+  leonEnabled=!leonEnabled;planCache=null;sel=null;open.clear();info.clear();render();
+  toast(leonEnabled?'Project Leon включён':'Обычный план восстановлен');return}
  if(a==='settings'){settings=true;F=null;render();window.scrollTo(0,0);return}
  if(a==='fclose'){settings=false;F=null;render();return}
  if(a==='fc'){const f=b.dataset.f,v=b.dataset.v;F[f]=['e','d','af'].includes(f)?+v:v;if(f==='d')F.dows=DEF_DOWS[+v].slice();render();return}
@@ -830,7 +858,7 @@ document.addEventListener('click',e=>{
   render();return}
  if(a==='swap'){const it=wItems(s).find(x=>x.id===id);
   modal(`<h2>Заменить упражнение</h2><div class="small mute" style="margin-bottom:10px">Вместо «${esc(EX[id].n)}». Замена сохранится в плане.</div>${it.alts.map(x=>`<button class="habit" data-a="doswap" data-k="${id}" data-v="${x}"><span><b>${esc(EX[x].n)}</b><br><span class="small mute">${esc(EX[x].eq)}</span></span></button>`).join('')}`,'Отмена');return}
- if(a==='doswap'){const it=wItems(s).find(x=>x.id===id),L=S.days[k];if(it&&it.slot){S.meta.swaps[s+':'+it.slot]=b.dataset.v;commitMeta();
+ if(a==='doswap'){const it=wItems(s).find(x=>x.id===id),L=S.days[k];if(it&&it.slot){S.meta.swaps[it.swapKey]=b.dataset.v;commitMeta();
    if(L&&L.ex&&L.ex[id]&&!doneSets(L.ex[id]).length){delete L.ex[id];commitDay(k)}open.delete(id);open.add(b.dataset.v)}closeModal();render();return}
  if(a==='finish'){const L=ensureLog(k);if(L.f)return;L.f=1;L.w=s;commitDay(k);stopRest();confetti();haptic('ok');
   const r=checkRewards();let sets=0,ton=0;for(const x in L.ex){const ex=EX[x];if(!ex)continue;doneSets(L.ex[x]).forEach(z=>{sets++;if(ex.u!=='sec'&&ex.u!=='min')ton+=z[0]*(z[1]||0)*(ex.per||1)*(ex.side?2:1)})}
